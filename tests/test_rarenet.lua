@@ -877,5 +877,32 @@ test("respawn timer: seen up again, killed again, and only trusted deaths", func
   wipe(ns.db.kills); wipe(ns.db.alive)
 end)
 
+test("the minimap button follows the minimap's shape", function()
+  local mb = RareNetMinimapButton
+  local was = ns.db.settings.minimapAngle
+  local function near(a, b, msg) assert(math.abs(a - b) < 0.01, (msg or "") .. " expected " .. b .. " got " .. a) end
+  local function reshape(shape)
+    GetMinimapShape = shape and function() return shape end or nil
+    for _, fn in ipairs(M.hooks[Minimap].SetMaskTexture) do fn(Minimap, "mask") end
+    M.step(0.2)
+    return mb.point[4], mb.point[5]
+  end
+  ns.db.settings.minimapAngle = 30
+  -- Round (no GetMinimapShape): on the circle 5 out from the edge.
+  local x, y = reshape(nil)
+  near(x, math.cos(math.rad(30)) * 75); near(y, math.sin(math.rad(30)) * 75)
+  -- Square: on the square's edge, not inside it on the old circle.
+  x, y = reshape("SQUARE")
+  near(x, 75, "on the right edge"); near(y, 0.5 * (math.sqrt(2 * 75 * 75) - 10))
+  -- A corner shape: round in its round quarter (top right at 30°), square elsewhere.
+  x, y = reshape("CORNER-TOPRIGHT")
+  near(x, math.cos(math.rad(30)) * 75, "round quarter")
+  x, y = reshape("CORNER-BOTTOMLEFT")
+  near(x, 75, "square quarter")
+  GetMinimapShape = nil
+  ns.db.settings.minimapAngle = was
+  reshape(nil)
+end)
+
 print = function(...) io.write(table.concat({ ... }, " "), "\n") end
 print(passed .. " tests passed")

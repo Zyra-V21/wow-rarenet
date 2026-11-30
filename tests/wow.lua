@@ -52,6 +52,8 @@ function CreateFrame(kind, name)
   function f:Show() self.shown = true end
   function f:Hide() self.shown = false end
   function f:IsShown() return self.shown end
+  function f:ClearAllPoints() self.point = nil end
+  function f:SetPoint(...) self.point = { ... } end
   setmetatable(f, { __index = function(t, k) return function() return stub() end end })
   M.frames[#M.frames + 1] = f
   if name then _G[name] = f end
@@ -176,8 +178,15 @@ WorldMapFrame = {
   AddDataProvider = function(self, p) p.map = M.fakeMap; M.provider = p end,
   IsShown = function(self) return self.shown end,
 }
-Minimap = setmetatable({ GetWidth = function() return 140 end, GetZoom = function() return 0 end, GetFrameLevel = function() return 1 end, GetCenter = function() return 100, 100 end,
+Minimap = setmetatable({ GetWidth = function() return 140 end, GetHeight = function() return 140 end, GetZoom = function() return 0 end, GetFrameLevel = function() return 1 end, GetCenter = function() return 100, 100 end,
   GetEffectiveScale = function() return 1 end }, { __index = function() return function() return stub() end end })
+-- Secure hooks: M.hooks[frame][method] = the hook functions, run by tests as the client would.
+M.hooks = {}
+function hooksecurefunc(t, method, fn)
+  M.hooks[t] = M.hooks[t] or {}
+  M.hooks[t][method] = M.hooks[t][method] or {}
+  table.insert(M.hooks[t][method], fn)
+end
 function GetCursorPosition() return 0, 0 end
 GameTooltip = stub()
 UISpecialFrames = {}
